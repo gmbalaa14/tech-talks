@@ -1,0 +1,37 @@
+---
+chapter: call
+order: 10
+---
+The model reads the menu and matches your question to a plan: first find the current sprint, then fetch its work items. With the
+Azure DevOps server that means a call to `work_list_team_iterations`, then one to `wit_get_work_items_for_iteration`.
+
+<Beat id="call-2" />
+
+For each step the client sends `tools/call` with the tool's name and the arguments the model wrote. It is one self-contained
+request, and any server instance can answer it.
+
+<Beat id="call-3" />
+
+### What comes back
+
+A tool result holds a `content` array of typed blocks.
+
+| Block | Carries |
+|---|---|
+| `text` | A string. Servers often put JSON, Markdown, CSV or logs inside it. |
+| `image` and `audio` | Base64 data plus a MIME type. |
+| `resource_link` | A URI the client can fetch later, which avoids sending large data inline. |
+| Embedded resource | A resource with either `text` or a base64 `blob` and a MIME type. |
+
+A tool can also declare an `outputSchema` and return `structuredContent`, validated JSON that a client can parse directly.
+`isError` marks a failure inside the tool, as opposed to a protocol error.
+
+<Snippet file="tool-result.json" lang="json" title="A result with both text and structured content" />
+
+<Beat id="call-4" />
+
+### Who turns data into a table
+
+The spec enforces the block types and, when a schema is declared, the shape of `structuredContent`. It does not look inside a
+`text` block, and there is no table type. A server returns rows as structured JSON or as text, and the model or the client renders
+them the way you asked: a table, a summary or a chart. Binary data is base64 inside JSON, so keep it small or send a resource link.

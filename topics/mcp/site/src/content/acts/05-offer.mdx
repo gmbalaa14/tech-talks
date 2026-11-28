@@ -1,0 +1,24 @@
+---
+chapter: offer
+order: 5
+---
+A server can offer three kinds of building block. Each has a different owner, and the owner decides who triggers it.
+
+**Tools** are actions the model decides to call. The Azure DevOps server offers tools such as one that lists a team's sprints
+(iterations) and one that returns the work items in a sprint.
+
+<Beat id="offer-2" />
+
+**Resources** are data the app chooses to read and attach to the conversation, such as a work item or a file.
+
+<Beat id="offer-3" />
+
+**Prompts** are reusable templates the user picks, often shown as slash commands, such as `/sprint-summary`.
+
+| Primitive | Controlled by | What it is | Example |
+|---|---|---|---|
+| Tools | The model | Actions the model can call | Get the work items in a sprint |
+| Resources | The app | Data the app can read and attach | A work item, a file |
+| Prompts | The user | Reusable templates the user picks | A slash command |
+
+Most servers today offer tools only, and that is fine.

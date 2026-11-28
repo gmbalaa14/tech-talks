@@ -2,12 +2,18 @@
 title: Start here
 summary: Replace this with one sentence that tells the reader what they will understand by the end of this section.
 order: 1
+chapter: start
 diagram: example
 diagramCaption: A caption says what to notice in the picture.
 ---
 
 Write the guide as short acts. Each act is one MDX file in `site/src/content/acts/`, ordered by the
-`order` field. The text sits on the left and the diagram stays in view on the right while it scrolls.
+`order` field. When the topic has a `story/` folder, each act is one chapter of the story (the `chapter` field), and the
+story map stays pinned beside the text, moving one step each time the reader scrolls past a `<Beat>` marker.
+
+<Beat id="start-2" />
+
+Without a `story/` folder, the guide uses the plain layout: a section rail on the left and the act's diagram beside the text.
 
 ### Use facts for anything that can go stale
 

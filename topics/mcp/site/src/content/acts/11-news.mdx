@@ -1,0 +1,25 @@
+---
+chapter: news
+order: 11
+---
+The sprint changes while you are looking at it. Without a session, how does the client hear about it?
+
+In <Fact k="specRevision" /> the client sends one `subscriptions/listen` request with a filter that says what it wants to hear about.
+The response stays open.
+
+<Beat id="news-2" />
+
+Matching events stream back on that open response, each tagged with a subscription id. If the stream drops, the client opens a new
+one and fetches fresh data. The server keeps no session table: the subscription is the open request. Progress and log messages for a
+single call still travel on that call's own response.
+
+<Beat id="news-3" />
+
+Readers who know SignalR will see the similarity: both push server events over a long-lived HTTP connection. The differences matter.
+
+| | SignalR | MCP `subscriptions/listen` |
+|---|---|---|
+| Direction | Two-way on one connection | Server to client. The client sends new requests separately |
+| Connection state | Connection ids, groups, hub state | None. The filter lives in the request |
+| Reconnect | Built in | Open a new request and refetch |
+| Scaling | A backplane to fan out across instances | Only streams need fan-out. Ordinary calls need nothing |

@@ -1,0 +1,65 @@
+---
+// The pinned map beside the guide. It plays the story as the reader scrolls past <Beat> markers.
+import { story, mapSvg } from "../lib/story-data";
+import { chapterLabel } from "../lib/story-core";
+const base = import.meta.env.BASE_URL;
+const json = story ? JSON.stringify(story).replace(/</g, "\\u003c") : "null";
+---
+{story && (
+  <aside class="story-stage" aria-label="Story map">
+    <div class="stage-frame">
+      <div class="stage-head">
+        <p class="stage-now"><span id="g-num">{chapterLabel(story, 0)}</span><span id="g-title">{story.chapters[0].title}</span></p>
+        <a class="stage-play" href={`${base}map/`}>Play full screen</a>
+      </div>
+      <div class="stage-map" set:html={mapSvg} />
+      <ol class="stage-dots" aria-hidden="true">
+        {story.chapters.map((c) => <li data-dot={c.index}></li>)}
+      </ol>
+    </div>
+    <script type="application/json" id="story-json" set:html={json} />
+  </aside>
+)}
+
+<script>
+  import { StoryPlayer } from "../lib/story-player";
+  import { chapterLabel, type Story } from "../lib/story-core";
+
+  const data = document.getElementById("story-json");
+  const svg = document.querySelector<SVGSVGElement>(".story-stage svg");
+  if (data && svg) {
+    const story: Story = JSON.parse(data.textContent!);
+    const player = new StoryPlayer(svg, story);
+    const index = new Map(story.beats.map((b) => [b.id, b.index]));
+    const markers = Array.from(document.querySelectorAll<HTMLElement>("[data-beat]"))
+      .map((el) => ({ el, k: index.get(el.dataset.beat!) ?? -1 }))
+      .filter((m) => m.k >= 0);
+    const dots = Array.from(document.querySelectorAll<HTMLElement>("[data-dot]"));
+    const num = document.getElementById("g-num")!;
+    const title = document.getElementById("g-title")!;
+    const narrow = window.matchMedia("(max-width: 62rem)");
+    let ticking = false;
+
+    function update() {
+      ticking = false;
+      // On a phone the map is a band across the top, so the reading line sits below it.
+      const line = narrow.matches ? window.innerHeight * 0.62 : window.innerHeight * 0.5;
+      let k = -1;
+      for (const m of markers) { if (m.el.getBoundingClientRect().top <= line) k = Math.max(k, m.k); else break; }
+      if (k === player.index) return;
+      player.go(k);
+      const beat = story.beats[Math.max(0, k)];
+      num.textContent = chapterLabel(story, beat.chapter);
+      title.textContent = story.chapters[beat.chapter].title;
+      dots.forEach((d, i) => {
+        d.classList.toggle("is-done", k >= 0 && i < beat.chapter);
+        d.classList.toggle("is-current", k >= 0 && i === beat.chapter);
+      });
+    }
+    const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    player.go(-1, false);
+    update();
+  }
+</script>

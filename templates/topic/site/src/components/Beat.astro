@@ -1,0 +1,8 @@
+---
+// <Beat id="tangle-2" /> marks where, while scrolling the guide, the pinned map moves to that step of the story.
+// The first step of each chapter is placed automatically at the chapter heading.
+import { story } from "../lib/story-data";
+const { id } = Astro.props as { id: string };
+if (story && !story.beats.some((b) => b.id === id)) throw new Error(`<Beat id="${id}"> is not a step in story/story.json`);
+---
+<span class="beat-marker" data-beat={id} aria-hidden="true"></span>

@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Internal tech talks: one folder per topic, one portal on top.",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "workspaces": [
     "portal",
     "topics/*/site",
@@ -17,7 +19,7 @@
     "build:topic": "node scripts/build-topic.mjs",
     "build:portal": "node scripts/build-portal.mjs",
     "build:all": "node scripts/build-all.mjs",
-    "check": "node scripts/check-contract.mjs && node --test \"scripts/*.test.mjs\"",
+    "check": "node scripts/check-contract.mjs && node scripts/check-story.mjs && node --test \"scripts/*.test.mjs\"",
     "spec-watch": "node scripts/spec-watch.mjs"
   }
 }

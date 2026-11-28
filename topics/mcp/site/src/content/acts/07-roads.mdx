@@ -1,0 +1,26 @@
+---
+chapter: roads
+order: 7
+---
+The same messages can take one of two roads.
+
+**stdio** is for local servers. The host starts the server as a child process, writes messages to its standard input and reads
+replies from its standard output. There is no network and no port, so it is fast and simple, but it only works on the same
+machine. The files server in our story uses it.
+
+<Beat id="roads-2" />
+
+**Streamable HTTP** is for remote servers. The server exposes one endpoint, for example `/mcp`, and every message is an HTTP
+`POST`. The server answers with a plain JSON body, or upgrades that response to a Server-Sent Events stream when it has
+progress or several messages to send. The Azure DevOps server in our story uses it, over HTTPS.
+
+<Beat id="roads-3" />
+
+Streamable HTTP arrived in revision <Fact k="streamableHttpIntroduced" />. It replaced the original HTTP+SSE design, which used two
+connections and was awkward for proxies and load balancers.
+
+| | stdio | Streamable HTTP |
+|---|---|---|
+| Where the server runs | On your machine, started by the host | Anywhere on the network |
+| Connection | stdin and stdout of a child process | One HTTPS endpoint, `POST` per message |
+| Trust comes from | You choosing to run that process | TLS plus OAuth (chapter 11) |

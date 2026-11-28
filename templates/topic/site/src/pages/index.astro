@@ -3,11 +3,16 @@ import "../../../../../shared/tokens/base.css";
 import "../../../theme.css";
 import "../../../diagram.css";
 import "../styles/site.css";
+import "../styles/story.css";
 import Fact from "../components/Fact.astro";
 import Callout from "../components/Callout.astro";
 import Diagram from "../components/Diagram.astro";
 import Snippet from "../components/Snippet.astro";
+import Beat from "../components/Beat.astro";
+import StoryStage from "../components/StoryStage.astro";
 import { meta, facts, changelog, formatDate, loadActs } from "../lib/topic";
+import { story } from "../lib/story-data";
+import { chapterLabel } from "../lib/story-core";
 
 const acts = loadActs();
 const base = import.meta.env.BASE_URL; // e.g. /tech-talks/mcp/
@@ -16,6 +21,20 @@ const hasSlides = true;
 const heroSvgs = import.meta.glob("../../../diagrams/hero.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const hero = Object.values(heroSvgs)[0];
 const sources = (facts as any).sources ?? [];
+const components = { Fact, Callout, Diagram, Snippet, Beat };
+
+// With a story map, each act is one chapter of the story, and the map plays beside the text.
+const chapters = story
+  ? acts.map((a) => {
+      const ch = story.chapters.find((c) => c.id === a.chapter);
+      if (!ch) throw new Error(`Act "${a.id}" has chapter "${a.chapter}", which is not in story/story.json`);
+      return { act: a, ch };
+    })
+  : [];
+if (story) {
+  const missing = story.chapters.filter((c) => !chapters.some((x) => x.ch.id === c.id));
+  if (missing.length) throw new Error(`No guide act for story chapters: ${missing.map((c) => c.id).join(", ")}`);
+}
 ---
 
 <!doctype html>
@@ -27,7 +46,7 @@ const sources = (facts as any).sources ?? [];
     <meta name="description" content={meta.summary} />
     <link rel="icon" href={`${portalUrl}favicon.svg`} type="image/svg+xml" />
   </head>
-  <body>
+  <body class={story ? "has-story" : ""}>
     <div class="progress" aria-hidden="true"><div class="progress-fill"></div></div>
 
     <header class="hero">
@@ -40,94 +59,140 @@ const sources = (facts as any).sources ?? [];
           <span>Covers <Fact k="coversLabel" />. Last reviewed {formatDate((facts as any).lastReviewed)}.</span>
         </p>
         <nav class="hero-links" aria-label="Talk resources">
-          {hasSlides && <a class="primary" href={`${base}slides/`}>Open the slides</a>}
+          {story && <a class="primary" href={`${base}map/`}>Play the story map</a>}
+          {hasSlides && <a class={story ? "" : "primary"} href={`${base}slides/`}>Open the slides</a>}
           <a href="#changes">What changed since</a>
         </nav>
       </div>
       {hero && <div class="hero-visual" set:html={hero} />}
     </header>
 
-    <div class="shell">
-      <nav class="rail" aria-label="Sections">
-        <div class="wire" aria-hidden="true"><div class="wire-fill"></div></div>
-        <ol>
-          {acts.map((a) => (
-            <li>
-              <a href={`#${a.id}`} data-port={a.id}>
-                <span class="port" aria-hidden="true"></span>
-                <span class="port-label">{a.title}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <main class="acts">
-        {acts.map((a) => (
-          <section id={a.id} class="act" aria-labelledby={`${a.id}-h`}>
-            <header class="act-head">
-              <h2 id={`${a.id}-h`}>{a.title}</h2>
-              {a.summary && <p class="act-lede">{a.summary}</p>}
-            </header>
-            <div class={`act-body ${a.diagram ? "has-visual" : ""}`}>
+    {story ? (
+      <div class="story-shell">
+        <main class="story-text">
+          <p class="story-intro">
+            {story.subtitle}. Scroll, and the map beside the text builds up one step at a time, the same way it does in the talk.
+          </p>
+          {chapters.map(({ act, ch }) => (
+            <section id={ch.id} class="chapter" aria-labelledby={`${ch.id}-h`}>
+              <header class="chapter-head">
+                <p class="chapter-num">{chapterLabel(story, ch.index)}</p>
+                <h2 id={`${ch.id}-h`}>{ch.title}</h2>
+                <p class="chapter-hook">{ch.hook}</p>
+                <span class="beat-marker" data-beat={`${ch.id}-1`} aria-hidden="true"></span>
+              </header>
               <div class="prose">
-                <a.Content components={{ Fact, Callout, Diagram, Snippet }} />
+                <act.Content components={components} />
               </div>
-              {a.diagram && (
-                <div class="visual">
-                  <Diagram name={a.diagram} caption={a.diagramCaption} />
-                </div>
-              )}
-            </div>
-          </section>
-        ))}
+              {ch.cliff && <p class="chapter-cliff">{ch.cliff}</p>}
+            </section>
+          ))}
 
-        <section id="changes" class="act changes" aria-labelledby="changes-h">
-          <header class="act-head"><h2 id="changes-h">What changed since</h2>
-            <p class="act-lede">If you attended an earlier session, start here.</p></header>
-          <ol class="changelog">
-            {changelog.map((c: any) => (
+          <section id="changes" class="chapter changes" aria-labelledby="changes-h">
+            <header class="chapter-head"><h2 id="changes-h">What changed since</h2>
+              <p class="chapter-hook">If you attended an earlier session, start here.</p></header>
+            <ol class="changelog">
+              {changelog.map((c: any) => (
+                <li>
+                  <time datetime={c.date}>{formatDate(c.date)}</time>
+                  <p>{c.summary}</p>
+                </li>
+              ))}
+            </ol>
+            {sources.length > 0 && (
+              <>
+                <h3 class="sources-h">Sources</h3>
+                <ul class="sources">
+                  {sources.map((s: string) => <li><a href={s}>{s}</a></li>)}
+                </ul>
+              </>
+            )}
+          </section>
+        </main>
+        <StoryStage />
+      </div>
+    ) : (
+      <div class="shell">
+        <nav class="rail" aria-label="Sections">
+          <div class="wire" aria-hidden="true"><div class="wire-fill"></div></div>
+          <ol>
+            {acts.map((a) => (
               <li>
-                <time datetime={c.date}>{formatDate(c.date)}</time>
-                <p>{c.summary}</p>
+                <a href={`#${a.id}`} data-port={a.id}>
+                  <span class="port" aria-hidden="true"></span>
+                  <span class="port-label">{a.title}</span>
+                </a>
               </li>
             ))}
           </ol>
-          {sources.length > 0 && (
-            <>
-              <h3 class="sources-h">Sources</h3>
-              <ul class="sources">
-                {sources.map((s: string) => <li><a href={s}>{s}</a></li>)}
-              </ul>
-            </>
-          )}
-        </section>
-      </main>
-    </div>
+        </nav>
+
+        <main class="acts">
+          {acts.map((a) => (
+            <section id={a.id} class="act" aria-labelledby={`${a.id}-h`}>
+              <header class="act-head">
+                <h2 id={`${a.id}-h`}>{a.title}</h2>
+                {a.summary && <p class="act-lede">{a.summary}</p>}
+              </header>
+              <div class={`act-body ${a.diagram ? "has-visual" : ""}`}>
+                <div class="prose">
+                  <a.Content components={components} />
+                </div>
+                {a.diagram && (
+                  <div class="visual">
+                    <Diagram name={a.diagram} caption={a.diagramCaption} />
+                  </div>
+                )}
+              </div>
+            </section>
+          ))}
+
+          <section id="changes" class="act changes" aria-labelledby="changes-h">
+            <header class="act-head"><h2 id="changes-h">What changed since</h2>
+              <p class="act-lede">If you attended an earlier session, start here.</p></header>
+            <ol class="changelog">
+              {changelog.map((c: any) => (
+                <li>
+                  <time datetime={c.date}>{formatDate(c.date)}</time>
+                  <p>{c.summary}</p>
+                </li>
+              ))}
+            </ol>
+            {sources.length > 0 && (
+              <>
+                <h3 class="sources-h">Sources</h3>
+                <ul class="sources">
+                  {sources.map((s: string) => <li><a href={s}>{s}</a></li>)}
+                </ul>
+              </>
+            )}
+          </section>
+        </main>
+      </div>
+    )}
 
     <script>
+      // Top progress bar on narrow screens, and the section rail when there is no story map.
+      const root = document.documentElement;
       const ports = Array.from(document.querySelectorAll<HTMLElement>("[data-port]"));
       const sections = ports.map((p) => document.getElementById(p.dataset.port!)!);
-      const root = document.documentElement;
       let ticking = false;
 
       function update() {
         ticking = false;
         const max = root.scrollHeight - window.innerHeight;
         root.style.setProperty("--progress", String(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0));
+        if (!sections.length) return;
 
         const line = window.innerHeight * 0.35;
         let active = 0;
         sections.forEach((el, i) => { if (el.getBoundingClientRect().top <= line) active = i; });
-
-        // Fill the wire up to the active port plus how far through that act we are.
         const top = sections[active].getBoundingClientRect().top;
         const next = sections[active + 1];
         const end = next ? next.getBoundingClientRect().top : sections[active].getBoundingClientRect().bottom;
         const frac = Math.min(1, Math.max(0, (line - top) / Math.max(1, end - top)));
         const wire = sections.length > 1 ? (active + frac) / (sections.length - 1) : 1;
         root.style.setProperty("--wire", String(Math.min(1, wire)));
-
         ports.forEach((el, i) => {
           el.classList.toggle("is-active", i === active);
           el.classList.toggle("is-passed", i < active);

@@ -33,7 +33,8 @@ export function detect(files, slugs) {
     const [, slug, rest] = m;
     if (!slugs.includes(slug)) continue;
     topics.add(slug);
-    if (rest === "topic.json" || rest === "icon.svg") portal = true; // the home page card changed
+    // the home page card changed (facts.json gives the "covers" line, story.json adds the map button)
+    if (["topic.json", "icon.svg", "facts.json", "story/story.json"].includes(rest)) portal = true;
   }
 
   if (all) return { all: true, portal: true, topics: [...slugs] };

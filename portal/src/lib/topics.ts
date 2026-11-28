@@ -10,6 +10,7 @@ export interface Topic {
   order: number;
   iconSvg: string;
   hasSlides: boolean;
+  hasStory: boolean; // a story map at /<slug>/map/
   covers?: string; // e.g. "MCP spec 2026-07-28"
   lastReviewed?: string;
 }
@@ -46,6 +47,7 @@ export function loadTopics(): Topic[] {
       order: meta.order ?? 100,
       iconSvg: existsSync(iconPath) ? readFileSync(iconPath, "utf8") : "",
       hasSlides: existsSync(join(dir, "slides", "slides.md")),
+      hasStory: existsSync(join(dir, "story", "story.json")),
       covers: facts.coversLabel,
       lastReviewed: facts.lastReviewed,
     });

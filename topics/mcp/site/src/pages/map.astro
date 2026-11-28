@@ -1,0 +1,220 @@
+---
+// The presenter view of the story map: one canvas, one beat per press of Enter.
+import "../../../../../shared/tokens/base.css";
+import "../../../theme.css";
+import "../../../diagram.css";
+import "../styles/story.css";
+import "../styles/map-page.css";
+import { Code } from "astro:components";
+import { story, mapSvg, storySnippets } from "../lib/story-data";
+import { chapterLabel } from "../lib/story-core";
+
+const base = import.meta.env.BASE_URL;
+const portalUrl = base.replace(/[^/]+\/$/, "");
+if (!story) return Astro.redirect(base);
+const snippets = storySnippets();
+const json = JSON.stringify(story).replace(/</g, "\\u003c");
+const total = story.beats.length;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{story.title}: the story map</title>
+    <meta name="description" content={`${story.subtitle ?? ""}. Press Enter to build the map one step at a time.`} />
+    <link rel="icon" href={`${portalUrl}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body class="map-page">
+    <header class="strip" aria-label="Chapters">
+      <a class="strip-title" href={base}>{story.title}</a>
+      <ol class="strip-track">
+        {story.chapters.map((c) => (
+          <li style={`flex-grow:${c.beats.length}`}>
+            <button type="button" data-chapter={c.index} title={`${chapterLabel(story, c.index)}: ${c.title}`}>
+              <span class="seg"><span class="seg-fill"></span></span>
+              <span class="visually-hidden">{chapterLabel(story, c.index)}: {c.title}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <span class="strip-count" id="count" aria-live="off">0 / {total}</span>
+    </header>
+
+    <main class="stage" id="stage" aria-label="Story map" set:html={mapSvg} />
+
+    <section class="cover" id="cover">
+      <p class="cover-kicker">A story in {story.chapters.length} chapters</p>
+      <h1>{story.title}</h1>
+      <p class="cover-sub">{story.subtitle}</p>
+      <p class="cover-go"><kbd>Enter</kbd> to begin</p>
+    </section>
+
+    <aside class="card" id="card" aria-live="polite" hidden>
+      <div class="card-text">
+        <p class="card-kicker"><span id="c-num"></span><span id="c-title"></span></p>
+        <h2 id="c-hook"></h2>
+        <p class="card-caption" id="c-caption"></p>
+        <p class="card-ask" id="c-ask" hidden><span class="card-ask-label">Ask the room</span><span id="c-ask-text"></span></p>
+        <p class="card-cliff" id="c-cliff" hidden><span class="card-cliff-label">Next</span><span id="c-cliff-text"></span></p>
+      </div>
+      <div class="card-nav">
+        <button type="button" id="prev" aria-label="Previous step">←</button>
+        <button type="button" id="next" aria-label="Next step">→</button>
+      </div>
+    </aside>
+
+    <aside class="code-panel" id="code" hidden>
+      {snippets.map((s) => (
+        <div class="code-item" data-snippet={s.name} hidden>
+          <p class="code-name">{s.name}</p>
+          <Code code={s.code} lang={s.lang as any} theme="github-light" />
+        </div>
+      ))}
+    </aside>
+
+    <aside class="notes" id="notes" hidden aria-label="Speaker notes">
+      <p class="notes-h">Speaker notes</p>
+      <p id="n-note" class="notes-text"></p>
+      <p class="notes-h">Up next</p>
+      <p id="n-next" class="notes-next"></p>
+      <p class="notes-h">Elapsed</p>
+      <p id="n-time" class="notes-time">0:00</p>
+    </aside>
+
+    <aside class="help" id="help" hidden aria-label="Keyboard shortcuts">
+      <h2>Keys</h2>
+      <dl>
+        <dt><kbd>Enter</kbd> <kbd>Space</kbd> <kbd>→</kbd></dt><dd>Next step</dd>
+        <dt><kbd>←</kbd> <kbd>Backspace</kbd></dt><dd>Previous step</dd>
+        <dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>Start, or the full map</dd>
+        <dt><kbd>O</kbd></dt><dd>Show the whole map for a moment</dd>
+        <dt><kbd>N</kbd></dt><dd>Speaker notes</dd>
+        <dt><kbd>P</kbd></dt><dd>Open a presenter window that stays in sync</dd>
+        <dt><kbd>F</kbd></dt><dd>Full screen</dd>
+        <dt><kbd>?</kbd></dt><dd>This list</dd>
+      </dl>
+      <p><a href={`${base}map/print/`}>Printable handout</a>, one step per page.</p>
+    </aside>
+
+    <script type="application/json" id="story-json" set:html={json} />
+
+    <script>
+      import { StoryPlayer } from "../lib/story-player";
+      import { chapterLabel, type Story } from "../lib/story-core";
+
+      const story: Story = JSON.parse(document.getElementById("story-json")!.textContent!);
+      const svg = document.querySelector<SVGSVGElement>("#stage svg")!;
+      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      const player = new StoryPlayer(svg, story);
+      const $ = (id: string) => document.getElementById(id)!;
+      const total = story.beats.length;
+      const presenter = new URLSearchParams(location.search).has("presenter");
+      if (presenter) document.body.classList.add("presenter");
+
+      let startedAt = 0;
+      const channel = "BroadcastChannel" in window ? new BroadcastChannel(`story:${location.pathname}`) : null;
+
+      function render(k: number) {
+        const beat = story.beats[k];
+        $("cover").hidden = k >= 0;
+        $("card").hidden = k < 0;
+        $("count").textContent = `${k + 1} / ${total}`;
+
+        // chapter strip
+        document.querySelectorAll<HTMLButtonElement>("[data-chapter]").forEach((btn) => {
+          const ci = Number(btn.dataset.chapter);
+          const ch = story.chapters[ci];
+          const done = !beat ? 0 : ci < beat.chapter ? 1 : ci > beat.chapter ? 0 : beat.n / ch.beats.length;
+          btn.style.setProperty("--fill", String(done));
+          btn.classList.toggle("is-current", !!beat && ci === beat.chapter);
+          if (beat && ci === beat.chapter) btn.setAttribute("aria-current", "step"); else btn.removeAttribute("aria-current");
+        });
+
+        // the code panel, for beats that show a snippet
+        const code = beat?.snippet;
+        $("code").hidden = !code;
+        document.querySelectorAll<HTMLElement>("[data-snippet]").forEach((el) => (el.hidden = el.dataset.snippet !== code));
+        document.body.classList.toggle("has-code", !!code);
+
+        const next = story.beats[k + 1];
+        $("n-next").textContent = next ? `${story.chapters[next.chapter].title}: ${next.caption}` : "The end. Leave the full map up for questions.";
+        $("n-note").textContent = beat?.note ?? (beat ? "No note for this step." : "Opening frame. Press Enter when the room is ready.");
+
+        if (!beat) return;
+        const ch = story.chapters[beat.chapter];
+        $("c-num").textContent = chapterLabel(story, ch.index);
+        $("c-title").textContent = ch.title;
+        $("c-hook").textContent = ch.hook;
+        $("card").classList.toggle("is-first", beat.first);
+        $("c-caption").textContent = beat.caption;
+        $("c-ask").hidden = !beat.ask;
+        $("c-ask-text").textContent = beat.ask ?? "";
+        const cliff = beat.last ? ch.cliff : undefined;
+        $("c-cliff").hidden = !cliff;
+        $("c-cliff-text").textContent = cliff ?? "";
+        // replay the hook's entrance on the first beat of a chapter
+        if (beat.first) { const h = $("c-hook"); h.classList.remove("enter"); void h.offsetWidth; h.classList.add("enter"); }
+      }
+
+      function show(k: number, opts: { animate?: boolean; broadcast?: boolean } = {}) {
+        k = Math.max(-1, Math.min(total - 1, k));
+        if (k === player.index) return;
+        if (k >= 0 && !startedAt) startedAt = Date.now();
+        player.go(k, opts.animate ?? true);
+        render(k);
+        const id = k < 0 ? "" : `#${story.beats[k].id}`;
+        history.replaceState(null, "", `${location.pathname}${location.search}${id}`);
+        if (opts.broadcast !== false) channel?.postMessage({ k });
+      }
+
+      channel?.addEventListener("message", (e: MessageEvent) => show(e.data.k, { broadcast: false }));
+
+      const fromHash = () => {
+        const id = location.hash.slice(1);
+        const i = story.beats.findIndex((b) => b.id === id);
+        return id ? i : -1;
+      };
+      show(fromHash(), { animate: false, broadcast: false });
+      window.addEventListener("hashchange", () => show(fromHash()));
+
+      const toggle = (id: string) => { const el = $(id); el.hidden = !el.hidden; };
+
+      window.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const k = player.index;
+        switch (e.key) {
+          case "Enter": case " ": case "ArrowRight": case "PageDown": case "ArrowDown":
+            e.preventDefault(); show(k + 1); break;
+          case "ArrowLeft": case "Backspace": case "PageUp": case "ArrowUp":
+            e.preventDefault(); show(k - 1, { animate: false }); break;
+          case "Home": e.preventDefault(); show(-1, { animate: false }); break;
+          case "End": e.preventDefault(); show(total - 1); break;
+          case "o": case "O": document.body.classList.toggle("is-overview", player.toggleOverview()); break;
+          case "n": case "N": toggle("notes"); break;
+          case "?": toggle("help"); break;
+          case "Escape": $("help").hidden = true; $("notes").hidden = !presenter; break;
+          case "f": case "F":
+            if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
+            break;
+          case "p": case "P":
+            window.open(`${location.pathname}?presenter${location.hash}`, "story-presenter", "width=1100,height=720");
+            break;
+        }
+      });
+
+      $("next").addEventListener("click", () => show(player.index + 1));
+      $("prev").addEventListener("click", () => show(player.index - 1, { animate: false }));
+      document.querySelectorAll<HTMLButtonElement>("[data-chapter]").forEach((btn) =>
+        btn.addEventListener("click", () => show(story.chapters[Number(btn.dataset.chapter)].beats[0].index)));
+
+      if (presenter) $("notes").hidden = false;
+      setInterval(() => {
+        if (!startedAt) return;
+        const s = Math.floor((Date.now() - startedAt) / 1000);
+        $("n-time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      }, 1000);
+    </script>
+  </body>
+</html>

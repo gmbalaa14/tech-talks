@@ -21,7 +21,8 @@ tech-talks/
 │     ├─ theme.css         This topic's colours and fonts (token values)
 │     ├─ diagram.css       Classes for the SVG diagrams
 │     ├─ icon.svg          Icon for the home page card
-│     ├─ site/             The scrolling guide (Astro). Acts are MDX files in src/content/acts/
+│     ├─ story/            The story map: story.json (the script) and map.svg (the drawing)
+│     ├─ site/             The scrolling guide and the map pages (Astro). Chapters are MDX files in src/content/acts/
 │     ├─ slides/           The slide deck (Slidev)
 │     ├─ diagrams/         SVG diagrams, used by both guide and slides
 │     ├─ snippets/         Code samples, used by both guide and slides
@@ -59,6 +60,9 @@ npm run dev -- docker
 
 This copies `templates/topic` to `topics/docker`. Edit `topic.json`, `theme.css`, `icon.svg`, write acts in
 `site/src/content/acts/` and slides in `slides/slides.md`. The home page card appears automatically.
+
+The template includes a starter story map in `story/`. Delete that folder for a plain guide with a section rail
+and per-act diagrams instead.
 
 ## Design tokens
 
@@ -105,6 +109,26 @@ Pages and slides read those values with `<Fact k="..." />`, so one edit updates 
 To update a talk: read the issue, edit `facts.json`, the affected acts and slides, add an entry to `changelog.json`, bump
 `lastReviewed`, and merge. Only that topic redeploys. Tag each delivery (for example `mcp-2026-11-webinar`) so you can find
 what a given audience saw. Run `npm run spec-watch` to check locally without opening issues.
+
+## The story map
+
+A topic with a `story/` folder gets a presenter page at `/<slug>/map/`: one canvas that starts blank and builds the
+whole concept one press of Enter at a time, following a single request across the map. The guide at `/<slug>/` uses
+the same story: the map is pinned beside the text and plays as you scroll.
+
+- `story/story.json` is the script. Each chapter has a title, a hook question and a cliffhanger. Each beat lists the
+  element ids from `map.svg` to `show` or `hide`, a `camera` box, where the glowing request `packet` goes, a caption,
+  an optional `ask` for the room, speaker `note`s and an optional `snippet` from `snippets/`. `{{key}}` pulls a value
+  from `facts.json`, so the monthly review updates the map too.
+- `story/map.svg` is the drawing. Give every element the story controls an `id`. Paths with the `draw` class draw
+  themselves when they appear.
+- Each guide act sets `chapter:` to a story chapter, and places `<Beat id="chapter-2" />` markers where the map should
+  move on. The first step of each chapter is placed at its heading automatically.
+- `node scripts/check-story.mjs` checks that the script, the drawing and the guide agree. It runs in `npm run check`
+  and before every deploy.
+
+Keys on the map page: Enter, Space or → next; ← back; Home and End; O overview; N notes; P opens a presenter window
+that stays in sync; F full screen; ? help. `/<slug>/map/print/` is a printable handout with one step per page.
 
 ## Presenting
 

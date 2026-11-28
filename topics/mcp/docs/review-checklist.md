@@ -22,6 +22,11 @@ Run through this before each delivery and whenever `spec-watch` opens an issue.
 - [ ] Run the MCP Inspector against the sample server
 - [ ] Demo 1: the Azure DevOps MCP server lists its tools after sign-in. Use a demo project, and keep real names off screen
 - [ ] Record fallbacks of the demos
+- [ ] The story map names two Azure DevOps MCP tools, `work_list_team_iterations` and `wit_get_work_items_for_iteration`.
+  Check they match the server version you demo, and update `story/story.json`, `story/map.svg` and chapter 9 of the guide if not
+- [ ] The story treats the Azure DevOps server as remote (Streamable HTTP with Entra ID sign-in). If you demo the local
+  (stdio) server instead, say so when you reach chapter 6
+- [ ] The answer on the map (12 work items: 6 active, 4 new, 2 closed) is demo data. Match it to your demo project, or keep the label
 
 ## Watcher
 - [ ] The repo named in `topic.json` (`watch.repo`) is still where spec releases are published. If it moved, update it

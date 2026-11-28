@@ -1,0 +1,72 @@
+---
+// The story map as a handout: every step rendered on the server, one per page, no JavaScript.
+import "../../../../../../shared/tokens/base.css";
+import "../../../../theme.css";
+import "../../../../diagram.css";
+import "../../styles/story.css";
+import { story, mapCopy } from "../../lib/story-data";
+import { stateAt, storyIds, chapterLabel } from "../../lib/story-core";
+
+const base = import.meta.env.BASE_URL;
+if (!story) return Astro.redirect(base);
+const ids = storyIds(story);
+const svg = mapCopy().replace('class="diagram story-map"', 'class="diagram story-map is-static"');
+
+const frames = story.beats.map((b) => {
+  const st = stateAt(story, b.index);
+  const hidden = ids.filter((id) => !st.on.has(id));
+  const fid = `f-${b.id}`;
+  const css = hidden.length
+    ? `#${fid} :is(${hidden.map((id) => `[data-id="${id}"]`).join(",")}){display:none}`
+    : "";
+  const html = svg.replace(/viewBox="[^"]*"/, `viewBox="${st.camera.join(" ")}"`);
+  return { b, fid, css, html, ch: story.chapters[b.chapter] };
+});
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{story.title}: story map handout</title>
+    <style is:global set:html={frames.map((f) => f.css).join("\n")}></style>
+    <style is:global>
+      body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
+      .intro { max-width: 60rem; margin: 0 auto; padding: 2rem 1.5rem 1rem; }
+      .intro h1 { font-family: var(--font-display); font-size: 2.4rem; letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+      .intro p { margin: 0; color: var(--color-muted); }
+      .intro a { color: var(--color-accent); }
+      .frame { max-width: 60rem; margin: 0 auto; padding: 1.5rem; break-inside: avoid; page-break-after: always; }
+      .frame-map { aspect-ratio: 16 / 9; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-m); }
+      .frame-map svg { width: 100%; height: 100%; }
+      .story-map [data-id="packet"] { display: none; }
+      .frame-kicker { margin: 0.9rem 0 0.2rem; font-size: 0.9rem; color: var(--color-muted); }
+      .frame-kicker b { color: var(--role-client); margin-left: 0.5rem; }
+      .frame h2 { margin: 0 0 0.35rem; font-family: var(--font-display); font-size: 1.35rem; letter-spacing: -0.02em; }
+      .frame p.cap { margin: 0; font-size: 1.05rem; line-height: 1.45; }
+      .frame p.ask { margin: 0.4rem 0 0; font-weight: 600; color: var(--color-warn); }
+      @media print {
+        .intro a, .intro p.screen { display: none; }
+        .frame { padding: 0.5cm 0; }
+        @page { size: A4 landscape; margin: 1cm; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="intro">
+      <h1>{story.title}</h1>
+      <p>{story.subtitle}. {story.beats.length} steps across {story.chapters.length} chapters.</p>
+      <p class="screen"><a href={`${base}map/`}>Back to the story map</a>. Print this page to save it as a PDF.</p>
+    </header>
+    {frames.map((f) => (
+      <section class="frame" id={f.fid}>
+        <div class="frame-map" set:html={f.html} />
+        <p class="frame-kicker">{chapterLabel(story, f.ch.index)}<b>{f.ch.title}</b>, step {f.b.n} of {f.ch.beats.length}</p>
+        {f.b.first && <h2>{f.ch.hook}</h2>}
+        <p class="cap">{f.b.caption}</p>
+        {f.b.ask && <p class="ask">Ask the room: {f.b.ask}</p>}
+      </section>
+    ))}
+  </body>
+</html>

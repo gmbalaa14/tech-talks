@@ -33,3 +33,15 @@ test("unknown topic folders are ignored", () => {
   const r = detect(["topics/ghost/site/x.md"], slugs);
   assert.deepEqual(r, { all: false, portal: false, topics: [] });
 });
+
+test("adding a story map refreshes the portal card", () => {
+  const r = detect(["topics/mcp/story/story.json"], slugs);
+  assert.deepEqual(r.topics, ["mcp"]);
+  assert.equal(r.portal, true);
+});
+
+test("editing the map drawing rebuilds only that topic", () => {
+  const r = detect(["topics/mcp/story/map.svg"], slugs);
+  assert.deepEqual(r.topics, ["mcp"]);
+  assert.equal(r.portal, false);
+});

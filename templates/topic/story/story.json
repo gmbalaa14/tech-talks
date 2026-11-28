@@ -1,0 +1,29 @@
+{
+  "_note": "The story map script. Each beat is one press of Enter on /map/ and one scroll stop in the guide. show and hide list element ids in map.svg. camera is [x, y, width, height] in map units. packet moves the glowing request along a path id (back: true reverses) or sits at [x, y]. {{key}} is replaced from facts.json. Delete the story/ folder to use the plain guide layout instead.",
+  "title": "__TITLE__",
+  "subtitle": "One idea, step by step",
+  "canvas": [1600, 1000],
+  "chapters": [
+    {
+      "id": "start",
+      "title": "Start here",
+      "hook": "What problem does this solve?",
+      "cliff": "Add your next chapter to story.json and a matching act in the guide.",
+      "beats": [
+        {
+          "show": ["box-a"],
+          "camera": [200, 250, 700, 440],
+          "caption": "Each beat adds something to the map. Start with the first thing the audience should see.",
+          "note": "Speaker notes appear when you press N."
+        },
+        {
+          "show": ["box-b", "wire"],
+          "camera": [0, 0, 1600, 1000],
+          "packet": { "along": "wire", "label": "a request" },
+          "caption": "Then connect it. The glowing packet can travel along any path with an id.",
+          "ask": "Questions marked like this pause the room."
+        }
+      ]
+    }
+  ]
+}

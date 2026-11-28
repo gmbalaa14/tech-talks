@@ -158,3 +158,62 @@ a:focus-visible, .port-label:focus-visible { outline: 3px solid var(--color-acce
 .snippet { margin: 0 0 var(--space-3); }
 .snippet figcaption { font-size: 0.88rem; color: var(--color-muted); margin-bottom: var(--space-1); }
 .snippet pre { margin: 0; }
+
+/* ---- Story layout: the text on the left, the map pinned on the right ---- */
+.story-shell {
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 38rem) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+.story-text { min-width: 0; }
+.story-intro { margin: 0 0 var(--space-5); font-size: 1.1rem; color: var(--color-muted); max-width: var(--measure); }
+.chapter { padding: var(--space-6) 0 var(--space-5); border-top: 1px solid var(--color-line); }
+.chapter:first-of-type { border-top: 0; padding-top: var(--space-3); }
+.chapter-head { margin-bottom: var(--space-4); }
+.chapter-num { margin: 0 0 var(--space-1); font-size: 0.95rem; color: var(--color-muted); }
+.chapter h2 {
+  margin: 0 0 var(--space-2); font-family: var(--font-display); font-weight: 750;
+  font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.05; letter-spacing: -0.03em;
+}
+.chapter-hook { margin: 0; font-size: 1.3rem; line-height: 1.35; color: var(--role-client); font-weight: 600; }
+.chapter-cliff {
+  margin: var(--space-4) 0 0; padding-left: var(--space-3); border-left: 3px solid var(--role-auth);
+  color: var(--color-muted); font-style: italic;
+}
+/* Beat markers are spaced so each step gets a moment on screen */
+.beat-marker { display: block; height: 0; }
+.prose .beat-marker + * { margin-top: var(--space-5); }
+
+/* Sized to the map's landscape shape and centred in the window, so it never floats in empty space */
+.story-stage {
+  --stage-h: min(calc(100vh - 2 * var(--space-3)), 44rem);
+  position: sticky; top: calc((100vh - var(--stage-h)) / 2); align-self: start; height: var(--stage-h);
+}
+.stage-frame {
+  height: 100%; display: flex; flex-direction: column; background: var(--color-surface);
+  border: 1px solid var(--color-line); border-radius: var(--radius-m); padding: var(--space-3);
+}
+.stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.stage-now { margin: 0; display: flex; gap: var(--space-2); font-size: 0.95rem; }
+#g-num { color: var(--color-muted); }
+#g-title { font-weight: 700; color: var(--role-client); }
+.stage-play { font-size: 0.9rem; white-space: nowrap; }
+.stage-map { flex: 1; min-height: 0; margin: var(--space-2) 0; }
+.stage-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; justify-content: center; }
+.stage-dots li { width: 8px; height: 8px; border-radius: 50%; background: var(--color-surface-2); transition: background 0.3s ease; }
+.stage-dots li.is-done { background: var(--color-accent); }
+.stage-dots li.is-current { background: var(--color-bg); box-shadow: 0 0 0 2px var(--color-accent); }
+
+@media (max-width: 62rem) {
+  .story-shell { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+  .story-text { padding: 0 var(--space-4); }
+  /* On a phone the map becomes a band across the top and the text scrolls beneath it */
+  .story-stage { --stage-h: 40vh; order: -1; top: 0; height: 40vh; z-index: 10; background: var(--color-bg); padding: var(--space-2) var(--space-2) var(--space-1); }
+  .stage-frame { padding: var(--space-2); }
+  .stage-play { display: none; }
+  .chapter { padding-top: var(--space-5); }
+  .prose table { display: block; overflow-x: auto; }
+}

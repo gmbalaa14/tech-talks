@@ -1,0 +1,44 @@
+---
+chapter: twist
+order: 8
+---
+Until <Fact k="previousRevision" />, every connection began with an `initialize` handshake. The server could answer with an
+`Mcp-Session-Id`, and the client sent that id on every later request.
+
+<Beat id="twist-2" />
+
+That id pinned the client to one server instance. Scale the server out to three instances behind a load balancer, and you need
+sticky routing or a shared session store, exactly the problems web APIs learned to avoid.
+
+<Beat id="twist-3" />
+
+<Callout kind="changed" label="Breaking change in 2026-07-28">
+Revision <Fact k="specRevision" /> removes the handshake and the session. Each request carries its protocol version, client info
+and capabilities in `_meta`. This revision is not backward compatible: if you run or build a server, check that your SDK
+supports it before you upgrade clients.
+</Callout>
+
+<Beat id="twist-4" />
+
+Any instance can now answer any request. New `Mcp-Method` and `Mcp-Name` headers let a gateway route a call without parsing
+the JSON body.
+
+<Snippet file="request-2026-07-28.http" lang="http" title="One self-contained call. Any server instance can answer it." />
+
+| Concern | Until 2025-11-25 | 2026-07-28 |
+|---|---|---|
+| Starting | `initialize`, then `initialized` | No handshake. Each request carries its context in `_meta` |
+| Session | The server may issue `Mcp-Session-Id` | No protocol session and no header |
+| Learning what a server offers | Capabilities from `initialize`, then `tools/list` | `server/discover` in one call, or `tools/list` |
+| Change notifications | An HTTP GET stream and `resources/subscribe` | `subscriptions/listen` with a filter |
+| The server needs input | The server sends a request to the client mid-call | The server asks, the client retries the call with `inputResponses` |
+| A broken stream | Resume with `Last-Event-ID` | No resume. Send the request again |
+| Routing | Read the body or pin to an instance | `Mcp-Method` and `Mcp-Name` headers |
+
+Stateless at the protocol layer does not mean your application has no state. A server that needs memory across calls hands
+out an explicit handle, such as a basket id, and the model passes it back as an ordinary argument.
+
+<Callout kind="changed" label="Removed and deprecated">
+Removed in this revision: <Fact k="removedNow" />. Deprecated: <Fact k="deprecatedNow" />. Tasks moved out of the core
+specification into an official extension, and a new extensions framework lets extensions version independently of the core.
+</Callout>

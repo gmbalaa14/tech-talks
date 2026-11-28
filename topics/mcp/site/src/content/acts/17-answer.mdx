@@ -1,0 +1,28 @@
+---
+chapter: answer
+order: 17
+---
+Four seconds after 9:40, the answer arrives: twelve work items in the current sprint, six active, four new and two closed.
+(The numbers on the map are demo data.)
+
+<Beat id="answer-2" />
+
+One sentence made the whole journey. The host passed it to the model, the model read a menu it learned through discovery, the
+client sent two self-contained JSON-RPC calls over Streamable HTTP with a token it earned through OAuth, and the answer came back as
+typed content that the assistant turned into a sentence.
+
+### Before you ship a server
+
+- Name tools for what they do, and describe every input. The model reads these words.
+- Return `structuredContent` with an `outputSchema` when a client needs to parse the result.
+- Keep results small. Send a `resource_link` for large data.
+- Do not keep state in memory between calls. Hand out explicit ids instead.
+- Require OAuth for anything remote. Validate signature, expiry, audience and scope on every call.
+- Never forward a client's token to another service. Get a separate token for that hop.
+- Give each token the least scope it needs, and ask for more only when a call requires it.
+- Treat everything a tool returns as untrusted text, and ask a person before risky actions.
+- Test with the Inspector, then with a real client.
+- Pin the spec revision you target and watch for the next one.
+
+This guide covers <Fact k="coversLabel" />. The protocol has had five dated revisions in about two years, so check the sources and the
+list of changes below before you rely on a detail.

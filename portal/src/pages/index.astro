@@ -52,6 +52,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
               </div>
               <div class="topic-links">
                 <a class="primary" href={`${base}/${t.slug}/`}>Read the guide</a>
+                {t.hasStory && <a href={`${base}/${t.slug}/map/`}>Play the story map</a>}
                 {t.hasSlides && <a href={`${base}/${t.slug}/slides/`}>Open the slides</a>}
               </div>
             </li>

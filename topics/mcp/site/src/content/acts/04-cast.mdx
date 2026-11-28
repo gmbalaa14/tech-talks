@@ -1,0 +1,24 @@
+---
+chapter: cast
+order: 4
+---
+Three roles take part in every MCP conversation.
+
+The **host** is the app the person uses: Claude, an IDE, your own agent. Here it is your IDE with an AI assistant. The model lives
+inside the host, and your question lands there first.
+
+<Beat id="cast-2" />
+
+The host runs an **MCP client**. The model never talks to a server itself: it asks the client, and the client does the
+talking, using the protocol.
+
+<Beat id="cast-3" />
+
+An **MCP server** is a small program that exposes what a real system can do. This one wraps the Azure DevOps REST API and runs
+somewhere on the network. "Server" means that adapter, not Azure DevOps itself.
+
+<Beat id="cast-4" />
+
+A second server runs on your own machine and gives the assistant your files. It gets its own client: a host runs **one client
+per server**. Each connection keeps its own authorization, capabilities and failures, so one misbehaving server cannot
+affect another.

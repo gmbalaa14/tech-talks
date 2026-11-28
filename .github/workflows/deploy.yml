@@ -62,6 +62,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node scripts/check-contract.mjs
+      - run: node scripts/check-story.mjs "${{ matrix.topic }}"
       - run: node scripts/build-topic.mjs "${{ matrix.topic }}"
       - uses: actions/upload-artifact@v4
         with:

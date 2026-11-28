@@ -17,10 +17,11 @@ export interface Act {
   order: number;
   diagram?: string;
   diagramCaption?: string;
+  chapter?: string; // story chapter id, when the topic has a story map
   Content: any;
 }
 
-/** Acts are MDX files in src/content/acts/. Frontmatter: title, summary, order, diagram, diagramCaption. */
+/** Acts are MDX files in src/content/acts/. Frontmatter: title, summary, order, diagram, diagramCaption, chapter. */
 export function loadActs(): Act[] {
   const mods = import.meta.glob("../content/acts/*.mdx", { eager: true }) as Record<string, any>;
   return Object.entries(mods)
@@ -34,6 +35,7 @@ export function loadActs(): Act[] {
         order: fm.order ?? 0,
         diagram: fm.diagram,
         diagramCaption: fm.diagramCaption,
+        chapter: fm.chapter,
         Content: m.Content,
       } as Act;
     })

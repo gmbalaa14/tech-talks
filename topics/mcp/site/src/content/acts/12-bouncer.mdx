@@ -1,0 +1,40 @@
+---
+chapter: bouncer
+order: 12
+---
+We have been calling Azure DevOps all along. Rewind to the very first call: it carried no token, and the server answered
+`401 Unauthorized`.
+
+Authorization is optional in MCP, and standard when used. For a protected remote server MCP follows OAuth 2.1 and OpenID Connect,
+and the server acts as an OAuth **resource server**. MCP does not invent its own login scheme.
+
+<Beat id="bouncer-2" />
+
+The 401 points to the server's **Protected Resource Metadata** (RFC 9728), a small document that names the authorization server to use.
+
+<Beat id="bouncer-3" />
+
+The host opens a sign-in with that authorization server, here your identity provider, using the authorization code flow with
+**PKCE**. You sign in to your identity provider, not to the AI, and you never type a password into the assistant.
+
+<Beat id="bouncer-4" />
+
+The token is issued for this server only, using Resource Indicators (RFC 8707), so the server must check the audience.
+
+<Callout kind="changed" label="Authorization hardening in 2026-07-28">
+Clients must validate the `iss` parameter on authorization responses (RFC 9207) and bind registered credentials to the issuing
+authorization server. One client talks to many authorization servers, which makes mix-up attacks easier. Client ID Metadata
+Documents now come before Dynamic Client Registration, which is deprecated, and refresh-token guidance covers OpenID Connect style servers.
+</Callout>
+
+<Beat id="bouncer-5" />
+
+The client retries with `Authorization: Bearer <token>`, on every request and never in the URL. The server validates the token's
+signature, expiry, audience and scope on every call, and may list only the tools your scope allows. Hiding a tool from a list is a
+convenience. The check on every call is the security.
+
+When a server wants more access than the token has, it answers `403` and the client can ask for a broader scope. This is
+incremental scope consent. Client registration follows this order when a client supports every option: pre-registered credentials,
+then Client ID Metadata Documents, then Dynamic Client Registration as a fallback, then asking the user.
+
+<Diagram name="oauth" caption="The same flow as a sequence. The server never sees the user's password, only the token." />

@@ -1,0 +1,19 @@
+---
+chapter: language
+order: 6
+---
+Every MCP message is **JSON-RPC 2.0**. A request names a `method` and `params` and carries an `id`.
+
+<Snippet file="jsonrpc-request.json" lang="json" title="A request" />
+
+<Beat id="language-2" />
+
+The response repeats the `id` and holds either a `result` or an `error`. The id is how a client matches answers to questions
+when several are in flight.
+
+<Snippet file="jsonrpc-response.json" lang="json" title="Its response" />
+
+<Beat id="language-3" />
+
+A message with no `id` is a **notification**. It gets no reply. That is the whole message format: JSON-RPC defines the shape of
+a message, and the transport decides how it travels.

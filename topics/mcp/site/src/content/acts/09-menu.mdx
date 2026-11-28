@@ -1,0 +1,22 @@
+---
+chapter: menu
+order: 9
+---
+Without a handshake, how does the client learn what a server offers? It asks. In <Fact k="specRevision" /> one call,
+`server/discover`, returns the protocol version, the capabilities and the tool list. `tools/list` still works and is the normal
+path when a server does not offer discovery.
+
+<Beat id="menu-2" />
+
+Each tool describes its own input with a name, a description and a JSON Schema.
+
+<Snippet file="tool-definition.json" lang="json" title="A tool definition" />
+
+That text is all the model will ever know about the tool. It reads the descriptions and schemas, matches your request to a tool,
+and writes arguments that fit `inputSchema`. Nothing about the format is hard-coded in the client, so name tools for what they do
+and describe every input.
+
+<Beat id="menu-3" />
+
+Responses carry `ttlMs` and `cacheScope` hints, so clients and gateways know how long they may cache the menu instead of asking
+again on every turn.

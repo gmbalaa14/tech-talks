@@ -1,0 +1,21 @@
+---
+chapter: keys
+order: 13
+---
+The spec leaves token storage to the client app. Good clients use the operating system's secure store, or an encrypted secrets store
+on a server, and keep tokens per user and per MCP server. The token travels only in the `Authorization` header, never in a URL,
+a log or a prompt.
+
+<Beat id="keys-2" />
+
+Access tokens are short-lived and renewed with a refresh token, so a restarted app does not ask you to sign in again.
+
+<Beat id="keys-3" />
+
+In MCP's OAuth model the host holds the credential. When a sub-agent calls a tool, the safe pattern is that the host's client
+attaches the token and the sub-agent never sees it. The catch: the sub-agent then has the host's full access to that server,
+because OAuth scopes belong to a user and a client, not to an agent.
+
+<Beat id="keys-4" />
+
+To give each hop narrower access, use token exchange (RFC 8693) in your own design to mint a smaller token. MCP does not prescribe it.
